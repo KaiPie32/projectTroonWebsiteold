@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Troon</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div id="startup-overlay">
+        <div class="snow-globe-image-container">
+            <div class="snow-globe-image" id="snow-globe-image">
+                </div>
+        </div>
+    </div>
+    <div id="snow-container"></div>
+
+    <header class="hero-section">
+        <div class="hero-content">
+            <div class="overlay">
+                <h1>Season 3</h1>
+                <p class="subtitle">Project Troon Season 3: It's out of this world.</p>
+                <a href="https://discord.gg/J2YvkAjmQm" class="btn-discord">Join Our Discord</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="shop-timer-container">
+        <div class="shop-timer-label">Shop Resets In:</div>
+        <div id="shop-timer" class="shop-timer"></div>
+    </div>
+
+    <main class="container">
+        <section class="news-updates">
+            <h2>News & Updates</h2>
+            <div class="card-grid">
+                </div>
+        </section>
+
+        <section class="status-section">
+            <h2>Status & Uptime</h2>
+            <div class="status-box">
+                <p class="status-label">Backend Connection: <span id="backend-status" class="status-indicator">Pinging...</span></p>
+                <p class="status-label">Uptime Since Start: <span id="backend-uptime">Calculating...</span></p>
+                <p class="status-note">(Gets the backend status)</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const BACKEND_URL = 'I aint doxing my self lol';
+        const backendStatusElement = document.getElementById('backend-status');
+        const backendUptimeElement = document.getElementById('backend-uptime');
+
+        let isBackendOnline = false;
+        let uptimeIntervalId = null;
+        const BACKEND_START_TIME = Date.now() - (5 * 60 * 60 * 1000);
+        const cardGrid = document.querySelector('.card-grid');
+        const NEWS_URL = 'https://raw.githubusercontent.com/KaiPie32/PTWS/main/news.json';
+        
+        let preloadedNewsData = null; 
+
+        // --- ASSET PRELOADING (RETURNS A PROMISE) ---
+        function preloadWebsiteAssets() {
+            const newsFetchPromise = fetch(NEWS_URL)
+                .then(res => res.json())
+                .then(data => {
+                    preloadedNewsData = data; 
+                    console.log("News data preloaded successfully.");
+                })
+                .catch(e => {
+                    console.error('Preload failed for news:', e);
+                    preloadedNewsData = []; 
+                });
+
+            const bgImage = new Image();
+            bgImage.src = 'https://raw.githubusercontent.com/KaiPie32/OCE-Launcher/refs/heads/main/Background.png';
+            bgImage.onerror = () => console.error('Preload failed for background image.');
+            
+            return newsFetchPromise;
+        }
+
+        function formatDuration(ms) {
+            const seconds = Math.floor(ms / 1000);
+            const d = Math.floor(seconds / (3600 * 24));
+            const h = Math.floor(seconds % (3600 * 24) / 3600);
+            const m = Math.floor(seconds % 3600 / 60);
+            const s = Math.floor(seconds % 60);
+            return `${d>0?d+'d ':''}${h>0?h+'h ':''}${m>0?m+'m ':''}${s>0?s+'s':''}`.trim();
+        }
+
+        function updateUptime() {
+            if (isBackendOnline) {
+                const currentTime = Date.now();
+                backendUptimeElement.textContent = formatDuration(currentTime - BACKEND_START_TIME);
+            }
+        }
+
+        async function checkBackendStatus() {
+            backendStatusElement.textContent = 'Pinging...';
+            backendStatusElement.classList.remove('status-up', 'status-down');
+            let serverReached = false;
+            try {
+                await fetch(BACKEND_URL, { method:'GET', cache:'no-cache', mode:'no-cors' });
+                serverReached = true;
+                backendStatusElement.textContent = 'ONLINE';
+                backendStatusElement.classList.add('status-up');
+            } catch {
+                serverReached = false;
+                backendStatusElement.textContent = 'GAME DOWN';
+                backendStatusElement.classList.add('status-down');
+            }
+            isBackendOnline = serverReached;
+            if (serverReached && !uptimeIntervalId) uptimeIntervalId = setInterval(updateUptime, 1000);
+            if (!serverReached && uptimeIntervalId) { clearInterval(uptimeIntervalId); uptimeIntervalId=null; backendUptimeElement.textContent='Down'; }
+        }
+        
+        function loadNews() {
+            const news = preloadedNewsData; 
+            
+            if (!Array.isArray(news)) {
+                 cardGrid.innerHTML = '<p>Failed to load news.</p>';
+                 return;
+            }
+            
+            cardGrid.innerHTML = ''; 
+
+            news.forEach(item => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+
+                const imageDiv = document.createElement('div');
+                imageDiv.classList.add('card-image');
+                if(item.image) {
+                    imageDiv.style.backgroundImage = `url('${item.image}')`;
+                }
+                card.appendChild(imageDiv);
+
+                const textDiv = document.createElement('div');
+                textDiv.classList.add('card-text');
+
+                const dateP = document.createElement('p');
+                dateP.classList.add('date');
+                dateP.textContent = item.date;
+
+                const contentP = document.createElement('p');
+                contentP.textContent = item.text;
+
+                textDiv.appendChild(dateP);
+                textDiv.appendChild(contentP);
+                card.appendChild(textDiv);
+
+                cardGrid.appendChild(card);
+            });
+        }
+        
+        function createPersistentSnow() {
+            const snowContainer = document.getElementById('snow-container');
+            if (snowContainer.children.length > 0) return; 
+
+            for(let i=0;i<50;i++){
+                const snowflake = document.createElement('div');
+                snowflake.classList.add('snowflake');
+                snowflake.innerHTML='*';
+                snowflake.style.left = `${Math.random()*100}vw`;
+                const size = Math.random() * 1.5 + 0.5; 
+                snowflake.style.fontSize = `${size}em`;
+                snowflake.style.animationDuration = `${Math.random()*11+4}s`;
+                snowflake.style.animationDelay = `${Math.random()*10}s`;
+                snowContainer.appendChild(snowflake);
+            }
+        }
+
+        async function handleStartupAnimation() {
+            const overlay = document.getElementById('startup-overlay');
+            const globeImage = document.getElementById('snow-globe-image');
+            
+            // 1. Start asset preloading and snow creation
+            const assetLoadPromise = preloadWebsiteAssets();
+            createPersistentSnow();
+            
+            // 2. Wait for BOTH the minimum shake time (3.5s) AND the asset loading to finish
+            const shakeDuration = 3500; 
+            const fadeDuration = 1700;
+            const animationMinTimePromise = new Promise(resolve => setTimeout(resolve, shakeDuration));
+
+            await Promise.all([assetLoadPromise, animationMinTimePromise]);
+            
+            // --- Content is now ready and shake is visually complete ---
+            
+            globeImage.classList.add('globe-settled'); // Stop shaking (CSS)
+            
+            // Start fade
+            overlay.classList.add('overlay-hidden'); 
+
+            // 3. Wait for the fade to complete, then remove the element
+            setTimeout(() => {
+                overlay.remove();
+                initializeWebsite(); 
+            }, fadeDuration); 
+        }
+
+        function initializeWebsite() {
+            
+            const shopTimerElement = document.getElementById('shop-timer');
+            function updateShopTimer(){
+                const now = new Date();
+                const resetTime = new Date(); 
+                resetTime.setHours(10,0,0,0);
+                if(now>resetTime) resetTime.setDate(resetTime.getDate()+1);
+                const t=resetTime-now, h=Math.floor(t/36e5%24), m=Math.floor(t/6e4%60), s=Math.floor(t/1e3%60);
+                const f=u=>String(u).padStart(2,'0');
+                shopTimerElement.textContent=`${f(h)}:${f(m)}:${f(s)}`;
+                if(t<=0) shopTimerElement.textContent="Shop Resetting...";
+            }
+            setInterval(updateShopTimer,1000);
+            updateShopTimer();
+
+            checkBackendStatus();
+            loadNews();
+        }
+
+        // --- AUTOMATIC INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            handleStartupAnimation(); // Starts the whole sequence automatically
+        });
+    </script>
+
+</body>
+</html>
